@@ -6,8 +6,6 @@ export const client = new Client({
 		GatewayIntentBits.GuildMessages,
 		GatewayIntentBits.MessageContent,
 		GatewayIntentBits.GuildMessageReactions,
-		Partials.Message,
-		Partials.Reaction,
-		Partials.Channel,
 	],
+	partials: [Partials.Message, Partials.Reaction, Partials.Channel],
 }) as Client<true>;
