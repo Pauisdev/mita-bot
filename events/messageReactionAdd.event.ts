@@ -11,11 +11,21 @@ import {
 import { client } from "../client";
 import { STARBOARD_CHANNEL_ID } from "../consts";
 import { Starboard } from "../database/starboard";
+import { Log } from "../log";
 
 export default async (reaction: MessageReaction, user: User) => {
 	if (reaction.emoji.name !== "⭐") return;
 	const MITA_HEARTS_CATEGORY_ID = "1369447930905366620";
 	const sentAtChannel = reaction.message.channel;
+	if (reaction.partial) {
+		try {
+			reaction.fetch();
+		} catch (err) {
+			Log.error("Error refetching partial:", err);
+			return;
+		}
+	}
+	console.log(reaction, user);
 	if (
 		"parentId" in sentAtChannel &&
 		sentAtChannel.parentId === MITA_HEARTS_CATEGORY_ID
@@ -28,7 +38,8 @@ export default async (reaction: MessageReaction, user: User) => {
 	}
 	if (reaction.count < 5) return;
 	const channel = await client.channels.fetch(STARBOARD_CHANNEL_ID);
-	if (!channel?.isSendable()) return;
+	if (!channel?.isSendable())
+		return Log.error("Missing permissions to send messages on Starboard");
 
 	const messageToSend = createMessage({
 		name: reaction.message.author.username,
