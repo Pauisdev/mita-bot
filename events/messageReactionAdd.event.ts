@@ -19,13 +19,12 @@ export default async (reaction: MessageReaction, user: User) => {
 	const sentAtChannel = reaction.message.channel;
 	if (reaction.partial) {
 		try {
-			reaction.fetch();
+			await reaction.fetch();
 		} catch (err) {
 			Log.error("Error refetching partial:", err);
 			return;
 		}
 	}
-	console.log(reaction, user);
 	if (
 		"parentId" in sentAtChannel &&
 		sentAtChannel.parentId === MITA_HEARTS_CATEGORY_ID
