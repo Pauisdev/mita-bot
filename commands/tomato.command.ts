@@ -1,4 +1,4 @@
-import { createCanvas, Image, loadImage } from "@napi-rs/canvas";
+import { createCanvas, type Image, loadImage } from "@napi-rs/canvas";
 
 import {
 	ApplicationCommandOptionType,
@@ -56,7 +56,7 @@ export async function generateTomatoImage(user: User) {
 		});
 		const avatar = await loadImage(avatarUrl);
 		storeAvatar(user.id, avatar);
-		return;
+		return avatar;
 	})();
 
 	console.timeEnd("get avatar url");
