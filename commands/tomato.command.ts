@@ -1,4 +1,5 @@
 import { createCanvas, Image, loadImage } from "@napi-rs/canvas";
+
 import {
 	ApplicationCommandOptionType,
 	AttachmentBuilder,
@@ -53,7 +54,9 @@ export async function generateTomatoImage(user: User) {
 			extension: "png",
 			size: 256,
 		});
-		return loadImage(avatarUrl);
+		const avatar = await loadImage(avatarUrl);
+		storeAvatar(user.id, avatar);
+		return;
 	})();
 
 	console.timeEnd("get avatar url");
@@ -94,14 +97,23 @@ function retrieveAvatar(userId: string) {
 	return avatars[userId];
 }
 
+const userAvatarsPath = path.join("./", "assets", "user_avatars");
+
 async function loadAvatars() {
-	const userAvatarsPath = path.join("./", "assets", "user_avatars");
 	const fileNames = fs.readdirSync(userAvatarsPath);
 	const avatars: Record<string, Image> = {};
 	for (const name of fileNames) {
-		const userId = path.parse(name).name;
 		const image = await loadImage(name);
-		avatars[userId] = image;
+		avatars[name] = image;
 	}
 	return avatars;
+}
+
+async function storeAvatar(userId: string, avatar: Image) {
+	avatars[userId] = avatar;
+	const canvas = createCanvas(avatar.width, avatar.height);
+	const ctx = canvas.getContext("2d");
+	ctx.drawImage(avatar, 0, 0);
+	const png = await canvas.encode("png");
+	fs.writeFileSync(path.join(userAvatarsPath, userId), png);
 }
