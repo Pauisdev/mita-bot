@@ -1,4 +1,4 @@
-import { createCanvas, type Image, loadImage } from "@napi-rs/canvas";
+import { createCanvas, loadImage } from "@napi-rs/canvas";
 
 import {
 	ApplicationCommandOptionType,
@@ -6,8 +6,7 @@ import {
 	type User,
 } from "discord.js";
 import type { Command } from "./types";
-import path from "node:path";
-import fs from "node:fs";
+import { Avatars } from "../assets/user_avatars/avatars";
 
 export default {
 	description: "Throw tomatoes to someone!",
@@ -48,14 +47,14 @@ const backgroundImage = await loadImage("./assets/tomato.jpg");
 export async function generateTomatoImage(user: User) {
 	console.time("get avatar url");
 	const avatar = await (async () => {
-		const cachedAvatar = retrieveAvatar(user.id);
+		const cachedAvatar = Avatars.retrieve(user.id);
 		if (cachedAvatar) return cachedAvatar;
 		const avatarUrl = user.displayAvatarURL({
 			extension: "jpg",
 			size: 256,
 		});
 		const avatar = await loadImage(avatarUrl);
-		storeAvatar(user.id, avatar);
+		Avatars.store(user.id, avatar);
 		return avatar;
 	})();
 
@@ -89,31 +88,4 @@ export async function generateTomatoImage(user: User) {
 	const buffer = await canvas.encode("jpeg");
 	console.log("Image size in MB:", buffer.length / 1024 / 1024);
 	return new AttachmentBuilder(buffer, { name: "image.png" });
-}
-
-const userAvatarsPath = path.join("./", "assets", "user_avatars");
-
-const avatars = await loadAvatars();
-
-function retrieveAvatar(userId: string) {
-	return avatars[userId];
-}
-
-async function loadAvatars() {
-	const fileNames = fs.readdirSync(userAvatarsPath);
-	const avatars: Record<string, Image> = {};
-	for (const name of fileNames) {
-		const image = await loadImage(path.join(userAvatarsPath, name));
-		avatars[name] = image;
-	}
-	return avatars;
-}
-
-async function storeAvatar(userId: string, avatar: Image) {
-	avatars[userId] = avatar;
-	const canvas = createCanvas(avatar.width, avatar.height);
-	const ctx = canvas.getContext("2d");
-	ctx.drawImage(avatar, 0, 0);
-	const png = await canvas.encode("png");
-	fs.writeFileSync(path.join(userAvatarsPath, userId), png);
 }
