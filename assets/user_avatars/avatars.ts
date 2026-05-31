@@ -3,10 +3,9 @@ import fs from "node:fs";
 import { createCanvas, loadImage, type Image } from "@napi-rs/canvas";
 
 const userAvatarsPath = path.join("./", "assets", "user_avatars");
-const EXTENSION = "png";
+const EXTENSION = ".png";
 const EXTRA_EXT = ".avatar";
 const avatars = await loadAvatars();
-
 export namespace Avatars {
 	export function retrieve(userId: string) {
 		return avatars[userId];
@@ -30,7 +29,7 @@ async function loadAvatars() {
 		const pathInfo = path.parse(filePath);
 		if (pathInfo.ext !== EXTENSION) continue;
 		const image = await loadImage(filePath);
-		const userId = pathInfo.ext.slice(0, -EXTRA_EXT.length);
+		const userId = pathInfo.name.slice(0, -EXTRA_EXT.length);
 		avatars[userId] = image;
 	}
 	return avatars;
