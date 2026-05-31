@@ -3,9 +3,9 @@ import fs from "node:fs";
 import { createCanvas, loadImage, type Image } from "@napi-rs/canvas";
 
 const userAvatarsPath = path.join("./", "assets", "user_avatars");
-
+const EXTENSION = "png";
+const EXTRA_EXT = ".avatar";
 const avatars = await loadAvatars();
-const EXTENSION = "avatar";
 
 export namespace Avatars {
 	export function retrieve(userId: string) {
@@ -17,7 +17,7 @@ export namespace Avatars {
 		const ctx = canvas.getContext("2d");
 		ctx.drawImage(avatar, 0, 0);
 		const png = await canvas.encode("png");
-		const fileName = `${userId}.${EXTENSION}`;
+		const fileName = `${userId}${EXTRA_EXT}.${EXTENSION}`;
 		fs.writeFileSync(path.join(userAvatarsPath, fileName), png);
 	}
 }
@@ -27,9 +27,11 @@ async function loadAvatars() {
 	const avatars: Record<string, Image> = {};
 	for (const name of fileNames) {
 		const filePath = path.join(userAvatarsPath, name);
-		if (path.parse(filePath).ext !== EXTENSION) continue;
+		const pathInfo = path.parse(filePath);
+		if (pathInfo.ext !== EXTENSION) continue;
 		const image = await loadImage(filePath);
-		avatars[name] = image;
+		const userId = pathInfo.ext.slice(0, -EXTRA_EXT.length);
+		avatars[userId] = image;
 	}
 	return avatars;
 }
