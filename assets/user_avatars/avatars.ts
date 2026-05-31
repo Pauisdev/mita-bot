@@ -16,7 +16,7 @@ export namespace Avatars {
 		const ctx = canvas.getContext("2d");
 		ctx.drawImage(avatar, 0, 0);
 		const png = await canvas.encode("png");
-		const fileName = `${userId}${EXTRA_EXT}.${EXTENSION}`;
+		const fileName = `${userId}${EXTRA_EXT}${EXTENSION}`;
 		fs.writeFileSync(path.join(userAvatarsPath, fileName), png);
 	}
 }
