@@ -7,6 +7,7 @@ import {
 } from "discord.js";
 import type { Command } from "./types";
 import { Avatars } from "../assets/user_avatars/avatars";
+import { Log } from "../log";
 
 export default {
 	description: "Throw tomatoes to someone!",
@@ -21,31 +22,29 @@ export default {
 		},
 	],
 	run: async (interaction) => {
+		const startTime = Date.now();
 		await interaction.deferReply();
-		console.time("get user");
 		const user = interaction.options.getUser("user", true);
-		console.timeEnd("get user");
 		if (user.id === interaction.client.user.id) {
 			await interaction.editReply("WHAT?! What did I do?!");
 			return;
 		}
-		console.time("generate tomato image");
-		const image = await generateTomatoImage(user);
-		console.timeEnd("generate tomato image");
-		console.time("reply");
+		const buffer = await generateTomatoImage(user);
 		await interaction.editReply({
 			content: `${interaction.user} threw tomatoes at ${user}!`,
-			files: [image],
+			files: [new AttachmentBuilder(buffer, { name: "image.png" })],
 		});
-		console.timeEnd("reply");
-		console.log("Replied!");
+		const endTime = Date.now();
+		const msTaken = endTime - startTime;
+		Log.log(
+			`Took ${msTaken / 1000}s to generate and send an image! (size: ${(buffer.length / 1024 / 1024).toPrecision(2)}MBs)`,
+		);
 	},
 } satisfies Command<"guild">;
 
 const backgroundImage = await loadImage("./assets/tomato.jpg");
 
 export async function generateTomatoImage(user: User) {
-	console.time("get avatar url");
 	const avatar = await (async () => {
 		const cachedAvatar = Avatars.retrieve(user.id);
 		if (cachedAvatar) return cachedAvatar;
@@ -57,8 +56,6 @@ export async function generateTomatoImage(user: User) {
 		Avatars.store(user.id, avatar);
 		return avatar;
 	})();
-
-	console.timeEnd("get avatar url");
 	const width = 1344;
 	const height = 1005;
 
@@ -86,6 +83,5 @@ export async function generateTomatoImage(user: User) {
 	ctx.drawImage(avatar, dx, dy, avatarSize, avatarSize);
 	ctx.restore();
 	const buffer = await canvas.encode("jpeg");
-	console.log("Image size in MB:", buffer.length / 1024 / 1024);
-	return new AttachmentBuilder(buffer, { name: "image.png" });
+	return buffer;
 }
