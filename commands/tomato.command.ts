@@ -36,7 +36,7 @@ export default {
 		});
 		const endTime = Date.now();
 		const msTaken = endTime - startTime;
-		Log.log(
+		Log.debug(
 			`Took ${msTaken / 1000}s to generate and send an image! (size: ${(buffer.length / 1024 / 1024).toPrecision(2)}MBs)`,
 		);
 	},

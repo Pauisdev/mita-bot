@@ -31,7 +31,14 @@ export namespace Log {
 		logLevel("warn", ...data);
 	}
 
-	function logLevel(level: "info" | "success" | "warn", ...data: unknown[]) {
+	export async function debug(...data: unknown[]) {
+		logLevel("debug", ...data);
+	}
+
+	function logLevel(
+		level: "info" | "success" | "warn" | "debug",
+		...data: unknown[]
+	) {
 		const now = new Date();
 
 		const hours = now.getHours().toString().padStart(2, "0");
@@ -46,8 +53,10 @@ export namespace Log {
 			levelTag = `${colors.green}[SUCCESS]${colors.reset}`;
 		} else if (level === "warn") {
 			levelTag = `${colors.yellow}[WARN]${colors.reset}`;
-		} else {
+		} else if (level === "info") {
 			levelTag = `${colors.blue}[INFO]${colors.reset}`;
+		} else {
+			levelTag = `${colors.gray}[DEBUG]${colors.reset}`;
 		}
 
 		console.log(timestamp, levelTag, ...data);
