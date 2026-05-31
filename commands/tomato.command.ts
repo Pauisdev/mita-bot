@@ -1,10 +1,13 @@
 import { createCanvas, loadImage } from "@napi-rs/canvas";
+
 import {
 	ApplicationCommandOptionType,
 	AttachmentBuilder,
 	type User,
 } from "discord.js";
 import type { Command } from "./types";
+import { Avatars } from "../assets/user_avatars/avatars";
+import { Log } from "../log";
 
 export default {
 	description: "Throw tomatoes to someone!",
@@ -19,34 +22,47 @@ export default {
 		},
 	],
 	run: async (interaction) => {
+		const startTime = Date.now();
+		await interaction.deferReply();
 		const user = interaction.options.getUser("user", true);
 		if (user.id === interaction.client.user.id) {
-			await interaction.reply("WHAT?! What did I do?!");
+			await interaction.editReply("WHAT?! What did I do?!");
 			return;
 		}
-		const image = await generateTomatoImage(user);
-		await interaction.reply({
+		const buffer = await generateTomatoImage(user);
+		await interaction.editReply({
 			content: `${interaction.user} threw tomatoes at ${user}!`,
-			files: [image],
+			files: [new AttachmentBuilder(buffer, { name: "image.png" })],
 		});
+		const endTime = Date.now();
+		const msTaken = endTime - startTime;
+		Log.debug(
+			`Took ${msTaken / 1000}s to generate and send an image! (size: ${(buffer.length / 1024 / 1024).toPrecision(2)}MBs)`,
+		);
 	},
 } satisfies Command<"guild">;
 
+const backgroundImage = await loadImage("./assets/tomato.jpg");
+
 export async function generateTomatoImage(user: User) {
-	const avatarUrl = user.displayAvatarURL({
-		extension: "png",
-		size: 256,
-	});
+	const avatar = await (async () => {
+		const cachedAvatar = Avatars.retrieve(user.id);
+		if (cachedAvatar) return cachedAvatar;
+		const avatarUrl = user.displayAvatarURL({
+			extension: "jpg",
+			size: 256,
+		});
+		const avatar = await loadImage(avatarUrl);
+		Avatars.store(user.id, avatar);
+		return avatar;
+	})();
 	const width = 1344;
 	const height = 1005;
 
 	const canvas = createCanvas(width, height);
 	const ctx = canvas.getContext("2d");
 
-	const backgroundImage = await loadImage("./assets/tomato.jpg");
 	ctx.drawImage(backgroundImage, 0, 0);
-
-	const avatar = await loadImage(avatarUrl);
 	const avatarSize = 350;
 	const dx = 270;
 	const dy = 370;
@@ -66,6 +82,6 @@ export async function generateTomatoImage(user: User) {
 
 	ctx.drawImage(avatar, dx, dy, avatarSize, avatarSize);
 	ctx.restore();
-	const buffer = canvas.toBuffer("image/png");
-	return new AttachmentBuilder(buffer, { name: "image.png" });
+	const buffer = await canvas.encode("jpeg");
+	return buffer;
 }
