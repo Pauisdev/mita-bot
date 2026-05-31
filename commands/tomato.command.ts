@@ -19,34 +19,46 @@ export default {
 		},
 	],
 	run: async (interaction) => {
+		await interaction.deferReply();
+		console.time("get user");
 		const user = interaction.options.getUser("user", true);
+		console.timeEnd("get user");
 		if (user.id === interaction.client.user.id) {
-			await interaction.reply("WHAT?! What did I do?!");
+			await interaction.editReply("WHAT?! What did I do?!");
 			return;
 		}
+		console.time("generate tomato image");
 		const image = await generateTomatoImage(user);
-		await interaction.reply({
+		console.timeEnd("generate tomato image");
+		console.time("reply");
+		await interaction.editReply({
 			content: `${interaction.user} threw tomatoes at ${user}!`,
 			files: [image],
 		});
+		console.timeEnd("reply");
+		console.log("Replied!");
 	},
 } satisfies Command<"guild">;
 
+const backgroundImage = await loadImage("./assets/tomato.jpg");
+
 export async function generateTomatoImage(user: User) {
+	console.time("get avatar url");
 	const avatarUrl = user.displayAvatarURL({
 		extension: "png",
 		size: 256,
 	});
+	console.timeEnd("get avatar url");
 	const width = 1344;
 	const height = 1005;
 
 	const canvas = createCanvas(width, height);
 	const ctx = canvas.getContext("2d");
 
-	const backgroundImage = await loadImage("./assets/tomato.jpg");
 	ctx.drawImage(backgroundImage, 0, 0);
-
+	console.time("fetching avatar");
 	const avatar = await loadImage(avatarUrl);
+	console.timeEnd("fetching avatar");
 	const avatarSize = 350;
 	const dx = 270;
 	const dy = 370;
@@ -67,5 +79,6 @@ export async function generateTomatoImage(user: User) {
 	ctx.drawImage(avatar, dx, dy, avatarSize, avatarSize);
 	ctx.restore();
 	const buffer = canvas.toBuffer("image/png");
+	console.log("Image size in MB:", buffer.length / 1024 / 1024);
 	return new AttachmentBuilder(buffer, { name: "image.png" });
 }
