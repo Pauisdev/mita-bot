@@ -26,6 +26,11 @@ async function loadAvatars() {
 	const avatars: Record<string, Image> = {};
 	for (const name of fileNames) {
 		const filePath = path.join(userAvatarsPath, name);
+		const stats = fs.statSync(filePath);
+		const msDiff = Date.now() - stats.mtime.getTime();
+		const daysDiff = msDiff / 1000 / 60 / 60 / 24;
+		const ONE_WEEK = 7;
+		if (daysDiff > ONE_WEEK) continue;
 		const pathInfo = path.parse(filePath);
 		if (pathInfo.ext !== EXTENSION) continue;
 		const image = await loadImage(filePath);
