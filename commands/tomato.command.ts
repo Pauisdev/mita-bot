@@ -1,10 +1,12 @@
-import { createCanvas, loadImage } from "@napi-rs/canvas";
+import { createCanvas, Image, loadImage } from "@napi-rs/canvas";
 import {
 	ApplicationCommandOptionType,
 	AttachmentBuilder,
 	type User,
 } from "discord.js";
 import type { Command } from "./types";
+import path from "node:path";
+import fs from "node:fs";
 
 export default {
 	description: "Throw tomatoes to someone!",
@@ -44,10 +46,16 @@ const backgroundImage = await loadImage("./assets/tomato.jpg");
 
 export async function generateTomatoImage(user: User) {
 	console.time("get avatar url");
-	const avatarUrl = user.displayAvatarURL({
-		extension: "png",
-		size: 256,
-	});
+	const avatar = await (async () => {
+		const cachedAvatar = retrieveAvatar(user.id);
+		if (cachedAvatar) return cachedAvatar;
+		const avatarUrl = user.displayAvatarURL({
+			extension: "png",
+			size: 256,
+		});
+		return loadImage(avatarUrl);
+	})();
+
 	console.timeEnd("get avatar url");
 	const width = 1344;
 	const height = 1005;
@@ -56,9 +64,6 @@ export async function generateTomatoImage(user: User) {
 	const ctx = canvas.getContext("2d");
 
 	ctx.drawImage(backgroundImage, 0, 0);
-	console.time("fetching avatar");
-	const avatar = await loadImage(avatarUrl);
-	console.timeEnd("fetching avatar");
 	const avatarSize = 350;
 	const dx = 270;
 	const dy = 370;
@@ -81,4 +86,22 @@ export async function generateTomatoImage(user: User) {
 	const buffer = canvas.toBuffer("image/png");
 	console.log("Image size in MB:", buffer.length / 1024 / 1024);
 	return new AttachmentBuilder(buffer, { name: "image.png" });
+}
+
+const avatars = await loadAvatars();
+
+function retrieveAvatar(userId: string) {
+	return avatars[userId];
+}
+
+async function loadAvatars() {
+	const userAvatarsPath = path.join("./", "assets", "user_avatars");
+	const fileNames = fs.readdirSync(userAvatarsPath);
+	const avatars: Record<string, Image> = {};
+	for (const name of fileNames) {
+		const userId = path.parse(name).name;
+		const image = await loadImage(name);
+		avatars[userId] = image;
+	}
+	return avatars;
 }
