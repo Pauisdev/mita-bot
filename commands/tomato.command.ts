@@ -51,7 +51,7 @@ export async function generateTomatoImage(user: User) {
 		const cachedAvatar = retrieveAvatar(user.id);
 		if (cachedAvatar) return cachedAvatar;
 		const avatarUrl = user.displayAvatarURL({
-			extension: "png",
+			extension: "jpg",
 			size: 256,
 		});
 		const avatar = await loadImage(avatarUrl);
@@ -86,10 +86,12 @@ export async function generateTomatoImage(user: User) {
 
 	ctx.drawImage(avatar, dx, dy, avatarSize, avatarSize);
 	ctx.restore();
-	const buffer = canvas.toBuffer("image/png");
+	const buffer = await canvas.encode("jpeg");
 	console.log("Image size in MB:", buffer.length / 1024 / 1024);
 	return new AttachmentBuilder(buffer, { name: "image.png" });
 }
+
+const userAvatarsPath = path.join("./", "assets", "user_avatars");
 
 const avatars = await loadAvatars();
 
@@ -97,13 +99,11 @@ function retrieveAvatar(userId: string) {
 	return avatars[userId];
 }
 
-const userAvatarsPath = path.join("./", "assets", "user_avatars");
-
 async function loadAvatars() {
 	const fileNames = fs.readdirSync(userAvatarsPath);
 	const avatars: Record<string, Image> = {};
 	for (const name of fileNames) {
-		const image = await loadImage(name);
+		const image = await loadImage(path.join(userAvatarsPath, name));
 		avatars[name] = image;
 	}
 	return avatars;
